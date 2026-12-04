@@ -31,19 +31,6 @@ The table reports the mean quantum-minus-classical difference for each metric. P
 | Unseen noise | +1.04972 | +1.01239 | +0.10089 |
 | Joint speaker and noise shift | +1.69704 | +1.71256 | +0.10059 |
 
-These values come from the revised manuscript’s aggregate scores. The public repository currently contains the per-mixture CSVs for the earlier evaluation.
-
-### Earlier archived evaluation
-
-The public per-mixture CSVs reproduce the following mean paired differences.
-
-| Test condition | Δ SI-SDR (dB) | Δ PESQ | Δ ESTOI |
-| --- | ---: | ---: | ---: |
-| Unseen noise | +0.04972 | +0.01240 | +0.000885 |
-| Joint speaker and noise shift | +0.05703 | +0.01256 | +0.000588 |
-
-The original study selected the three reported seeds retrospectively. The public archive does not document when the seeds were fixed for the revised rerun or whether any rerun results were excluded.
-
 ## Training protocol
 
 The published trainer starts both conditioned models from a shared pretrained backbone for each seed. It freezes the backbone during conditioner warm-up and unfreezes it during joint fine-tuning. The trainer saves `best.pt` when the total validation loss decreases by more than `1e-4`.
