@@ -1,56 +1,74 @@
-Variational Quantum Bottleneck Conditioning for Speech Enhancement
-Project overview
-This project studies whether a compact variational quantum circuit can serve as a global conditioning module inside a classical speech-enhancement network. The model uses a phase-aware, complex-spectral U-Net to process the noisy speech. It summarizes features from several encoder scales and the bottleneck, maps that global summary to six real-valued angles, and processes those angles with a six-qubit variational circuit.
+# Variational Quantum Bottleneck Conditioning for Speech Enhancement
 
-The circuit re-uploads the six input angles through four layers of trainable single-qubit rotations and an ordered CNOT ring. Its readout consists of six single-qubit (Z) expectation values and six adjacent pairwise (ZZ) moments. These twelve features generate bounded channel-wise scale and bias values for the U-Net bottleneck. The circuit is evaluated with an exact statevector simulator in the reported experiments; the work does not report execution on quantum hardware or a quantum speedup.
+This project studies a six-qubit variational circuit as a conditioning module for a phase-aware U-Net. The model adapts its bottleneck features to the input speech segment and is evaluated under unseen noise and joint speaker–noise shift.
 
-A parameter-matched classical conditioner provides a comparison with the same six-dimensional input, twelve-dimensional output interface, and 72 stored core parameters. The complete conditioned models each contain 529,823 stored trainable parameters.
-Research questions
-The materials address three related questions:
-1. Can a small quantum feature map provide useful global conditioning for a phase-aware speech-enhancement model?
-2. What mathematical properties follow from the chosen encoding, circuit readout, and bottleneck modulation?
-3. How do the quantum-conditioned and parameter-matched classical-conditioned models compare on held-out noise and joint speaker/noise shifts?
-The mathematical analysis covers the encoded-angle Fourier support, shared computational-basis measurement statistics, gatewise parameter-shift derivatives, and a bound on how readout estimation error affects the modulated bottleneck.
-Main reported experiment
-The revised manuscript reports results for seeds 17, 23, and 123, with 276 mixtures in each evaluation. The unseen-noise evaluation uses held-out siren and helicopter recordings with speakers represented in training or validation. The joint-shift evaluation uses the same noise pool with seven speakers absent from both manifests.
-Revised manuscript results
-The mean gains below are computed from the absolute scores in the revised manuscript.
-Evaluation	QNN − classical SI-SDR	QNN − classical PESQ	QNN − classical ESTOI
-Unseen noise	+1.04972 dB	+1.01239	+0.10089
-Joint speaker and noise shift	+1.69704 dB	+1.71256	+0.10059
+## How the model works
 
+1. A complex-spectral U-Net extracts features from noisy speech.
+2. Channel-wise means and standard deviations summarize features across the encoder and bottleneck. A learned projection maps the resulting 896 values to six input angles.
+3. A four-layer variational circuit re-encodes the six angles at each layer and uses an ordered CNOT ring. Its readout returns six single-qubit \(Z\) expectations and six adjacent-pair \(ZZ\) expectations.
+4. The twelve readout features drive bounded, channel-wise scale and bias adjustments at the U-Net bottleneck.
 
-Archived evaluation results
-The committed per-mixture CSVs reproduce the earlier results below. The per-mixture outputs for the revised manuscript values are not included in this checkout.
-Evaluation	QNN − classical SI-SDR	QNN − classical PESQ	QNN − classical ESTOI
-Unseen noise	+0.04972 dB	+0.01240	+0.000885
-Joint speaker and noise shift	+0.05703 dB	+0.01256	+0.000588
+The classical comparison uses the same U-Net backbone and conditioning interface. Both cores store 72 scalar parameters, and each complete conditioned model has 529,823 stored parameters. Six terminal rotation angles in the quantum core cannot affect its computational-basis readout.
 
+## Evaluation
 
-The archived manuscript describes the original seed set as retrospectively selected. The repository does not document when seeds were chosen for the revised rerun or list any rerun exclusions. These comparisons describe the reported runs under ideal statevector simulation.
-Repository contents
-- notebooks/data_preparation/making_data.ipynb — paired clean/noisy mixture generation.
-- notebooks/main_experiments/qunet_multivqc_parameter_matched.ipynb — parameter-matched multi-location VQC research notebook.
-- notebooks/main_experiments/qunet_10k_amp_feasibility.ipynb — later AMP-audited feasibility and 10-seed-ready protocol.
-- notebooks/exploratory/qmicrose_svqc.ipynb — separate QMicroSE-SVQC experiment; its results are not part of the QUNet manuscript results.
-- results/unseen_noise_seed_17_23_123/ — archived per-seed and aggregate unseen-noise metrics.
-- results/double_ood_seed_17_23_123/ — archived per-seed and aggregate joint-shift metrics.
-- results/10k_protocol_feasibility/ — feasibility, audit, and protocol summaries from a later experiment generation.
-- results/qmicrose_separate_experiment/ — per-file results from the separate QMicroSE study.
-- results/legacy_exports/ — an earlier summary export retained for provenance; it should not be assumed to match the selected-seed manuscript tables.
-- paper/ — LaTeX manuscript draft and earlier document/report files.
-- verification/ — numerical verification materials, where included.
-- private_inputs/ — original result archives supplied with the project bundle. They are retained as source material and may include local machine paths; the directory is excluded by .gitignore.
-The notebooks and result folders span multiple iterations of the study. In particular, the 10K feasibility protocol and QMicroSE study are distinct from the selected-seed manuscript experiment. Their outputs should not be combined unless the corresponding methods and data are shown to match.
-Data and computational setup
-The data-preparation and training notebooks describe the speech/noise mixture construction and model pipeline. The manuscript experiment uses VCTK-derived clean speech and environmental recordings from ESC-50, with 16-kHz audio and a complex short-time Fourier transform representation. The raw audio and model checkpoints are not included in this project bundle.
+The experiments use 16 kHz mixtures of VCTK-derived speech and ESC-50 noise. Each test condition contains 276 mixtures, evaluated for training seeds **17, 23, and 123**.
 
-Notebook cells contain the relevant configuration and execution stages. Before running them, configure paths to the required datasets and output directories for your environment. The exact trained checkpoints and executed training/evaluation runners were not independently reproduced as part of the manuscript's numerical verification; the included checks verify circuit definitions, selected metric arithmetic, and implementation consistency.
-Interpretation and scope
-The circuit contributes a structured nonlinear map from six learned global acoustic coordinates to twelve bounded measurement features. Pairwise readouts can represent correlations in the computational-basis distribution, but those diagonal correlations alone are not entanglement witnesses. Matching stored parameter counts does not make the quantum and classical function classes equivalent.
+| Test condition | Speakers | Noise |
+| --- | --- | --- |
+| Unseen noise | Speakers represented in training or validation | Held-out siren and helicopter recordings |
+| Joint speaker and noise shift | Seven speakers absent from training and validation | The same held-out noise pool |
 
-The empirical comparison uses ideal statevector expectations. Shared-shot measurement behavior is analyzed mathematically, but finite-shot and hardware execution are not the basis of the reported enhancement scores. The results therefore support a study of quantum-inspired conditioning architecture under the stated simulation and data protocol, rather than a claim of practical quantum advantage.
-Authors
+## Results
+
+### Revised manuscript
+
+The table reports the mean quantum-minus-classical difference for each metric. Positive values favor the quantum-conditioned model.
+
+| Test condition | Δ SI-SDR (dB) | Δ PESQ | Δ ESTOI |
+| --- | ---: | ---: | ---: |
+| Unseen noise | +1.04972 | +1.01239 | +0.10089 |
+| Joint speaker and noise shift | +1.69704 | +1.71256 | +0.10059 |
+
+These values come from the revised manuscript’s aggregate scores. The public repository currently contains the per-mixture CSVs for the earlier evaluation.
+
+### Earlier archived evaluation
+
+The public per-mixture CSVs reproduce the following mean paired differences.
+
+| Test condition | Δ SI-SDR (dB) | Δ PESQ | Δ ESTOI |
+| --- | ---: | ---: | ---: |
+| Unseen noise | +0.04972 | +0.01240 | +0.000885 |
+| Joint speaker and noise shift | +0.05703 | +0.01256 | +0.000588 |
+
+The original study selected the three reported seeds retrospectively. The public archive does not document when the seeds were fixed for the revised rerun or whether any rerun results were excluded.
+
+## Training protocol
+
+The published trainer starts both conditioned models from a shared pretrained backbone for each seed. It freezes the backbone during conditioner warm-up and unfreezes it during joint fine-tuning. The trainer saves `best.pt` when the total validation loss decreases by more than `1e-4`.
+
+The archived study configuration records core learning rates of `8e-4` for the classical model and `6.5e-4` for the quantum model.
+
+## Repository guide
+
+| Path | Contents |
+| --- | --- |
+| [Data preparation](notebooks/data_preparation/) | Notebook for constructing the speech and noise mixtures |
+| [Parameter-matched experiments](notebooks/main_experiments/qunet_multivqc_parameter_matched.ipynb) | Model definitions, training stages, and evaluation code |
+| [10K feasibility notebook](notebooks/main_experiments/qunet_10k_amp_feasibility.ipynb) | Separate mixed-precision and runtime feasibility study |
+| [Unseen-noise results](results/unseen_noise_seed_17_23_123/) | Earlier per-seed and per-mixture evaluation records |
+| [Joint-shift results](results/double_ood_seed_17_23_123/) | Earlier per-seed and per-mixture evaluation records |
+| [Manuscript archive](paper/) | Archived manuscript and supporting documents |
+
+## Running the notebooks
+
+The notebooks require local copies of the speech and noise datasets. Set the dataset paths and output directory in the notebook configuration before running the data preparation, training, and evaluation cells. The public repository contains result exports for the earlier evaluation. Raw audio and trained checkpoints are required to rerun inference.
+
+## Scope
+
+The enhancement experiments use ideal statevector simulation. The manuscript separately analyzes computational-basis measurement statistics and the effect of readout estimation error on bottleneck modulation. The reported gains compare the simulated variational conditioner with the specific classical conditioner described above.
+
+## Authors
+
 Bhavin Makwana, Deep Bhatt, Manjunath Joshi, and Jaideep Mulherkar.
-
-Affiliations and author contributions should be confirmed in the manuscript before submission.
