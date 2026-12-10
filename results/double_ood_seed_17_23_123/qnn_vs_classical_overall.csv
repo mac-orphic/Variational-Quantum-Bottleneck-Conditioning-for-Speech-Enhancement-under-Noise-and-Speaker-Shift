@@ -1,0 +1,2 @@
+n_paired_rows,n_unique_utterances,n_seeds,mean_qnn_minus_classical_si_sdr,ci95_low_si_sdr,ci95_high_si_sdr,wilcoxon_one_sided_p_si_sdr,mean_qnn_minus_classical_pesq,ci95_low_pesq,ci95_high_pesq,wilcoxon_one_sided_p_pesq,mean_qnn_minus_classical_estoi,ci95_low_estoi,ci95_high_estoi,wilcoxon_one_sided_p_estoi
+828,276,3,1.6970622172218093,1.6801630979706792,1.7139613364729394,1.8781030519683775e-137,1.7108347085955713,1.6824149385202747,1.739254478670868,1.8781030519683775e-137,0.10092709795807568,0.09779617928693898,0.10405801662921238,1.042348947705248e-135
